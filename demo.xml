@@ -1,0 +1,105 @@
+<demo>
+    <users>
+        <user>
+            <name>João Silva</name>
+            <email>joao@example.com</email>
+            <password>$2y$10$dummyhashedpassword</password>
+            <profile_picture>joao.jpg</profile_picture>
+            <slug>joao-silva</slug>
+            <telefone>11999999999</telefone>
+            <status>active</status>
+            <role>user</role>
+            <created_at>2024-01-01 10:00:00</created_at>
+            <updated_at>2024-06-01 12:00:00</updated_at>
+        </user>
+    </users>
+
+    <categories>
+        <category>
+            <parent_id></parent_id>
+            <name>Carros</name>
+            <slug>carros</slug>
+            <cover>carros.jpg</cover>
+        </category>
+        <category>
+            <parent_id>1</parent_id>
+            <name>SUV</name>
+            <slug>suv</slug>
+            <cover>suv.jpg</cover>
+        </category>
+    </categories>
+
+    <attributes>
+        <attribute>
+            <name>Ano</name>
+            <input_type>number</input_type>
+            <category_id>1</category_id>
+        </attribute>
+        <attribute>
+            <name>Combustível</name>
+            <input_type>select</input_type>
+            <category_id>1</category_id>
+        </attribute>
+    </attributes>
+
+    <ads>
+        <ad>
+            <user_id>1</user_id>
+            <category_id>2</category_id>
+            <title>Hyundai Creta 2022</title>
+            <description>Veículo bem conservado, único dono.</description>
+            <status>active</status>
+            <slug>hyundai-creta-2022</slug>
+            <created_at>2024-05-01 09:30:00</created_at>
+            <updated_at>2024-06-15 15:45:00</updated_at>
+        </ad>
+        <ad>
+            <user_id>1</user_id>
+            <category_id>2</category_id>
+            <title>Honda HR-V 2021</title>
+            <description>Versão top de linha, baixa quilometragem.</description>
+            <status>pending_review</status>
+            <slug>honda-hrv-2021</slug>
+            <created_at>2024-05-15 10:00:00</created_at>
+            <updated_at>2024-06-01 10:00:00</updated_at>
+        </ad>
+    </ads>
+
+    <ad_attribute_values>
+        <value>
+            <ad_id>1</ad_id>
+            <attribute_id>1</attribute_id>
+            <value>2022</value>
+        </value>
+        <value>
+            <ad_id>1</ad_id>
+            <attribute_id>2</attribute_id>
+            <value>Flex</value>
+        </value>
+        <value>
+            <ad_id>2</ad_id>
+            <attribute_id>1</attribute_id>
+            <value>2021</value>
+        </value>
+        <value>
+            <ad_id>2</ad_id>
+            <attribute_id>2</attribute_id>
+            <value>Gasolina</value>
+        </value>
+    </ad_attribute_values>
+
+    <ad_midia>
+        <midia>
+            <ad_id>1</ad_id>
+            <file_path>creta-frente.jpg</file_path>
+            <file_type>image</file_type>
+            <created_at>2024-06-01 10:00:00</created_at>
+        </midia>
+        <midia>
+            <ad_id>2</ad_id>
+            <file_path>hrv-lateral.jpg</file_path>
+            <file_type>image</file_type>
+            <created_at>2024-06-02 11:00:00</created_at>
+        </midia>
+    </ad_midia>
+</demo>
