@@ -154,9 +154,20 @@
             formData.append('media_files[]', file);
         });
 
+        console.log(formData);
+
         fetch(form.action, {
             method: 'POST',
             body: formData
         })
+        .then(response => {
+            if (!response.ok) throw new Error('Erro ao salvar!')
+            return response.text();
+        })
+        .then(() => {
+            alert('Salvo com sucesso!')
+            window.location.href = '/admin/ads';
+        })
+        .catch(error => alert('Erro ao salvar: ' + error.message))
     });
 </script>

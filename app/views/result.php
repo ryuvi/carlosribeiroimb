@@ -68,8 +68,8 @@
                                 <div class="card h-100 shadow-sm <?php echo $result->getAdDestaque() ? 'border border-warning' : ''; ?>" data-aos='fade-up' data-aos-delay='<?php echo $delay; ?>'>
                                     <img src="<?php echo htmlspecialchars($thumb); ?>" class="card-img-top" alt="<?php echo htmlspecialchars($result->title); ?>">
                                     <div class="card-body d-flex flex-column">
-                                        <h6 class="card-title fw-semibold text-truncate mb-2" title="<?php echo htmlspecialchars($ad->title); ?>">
-                                            <?php echo htmlspecialchars($ad->title); ?>
+                                        <h6 class="card-title fw-semibold text-truncate mb-2" title="<?php echo htmlspecialchars($result->title); ?>">
+                                            <?php echo htmlspecialchars($result->title); ?>
                                         </h6>
 
                                         <?php if ($result->getAdDestaque()): ?>

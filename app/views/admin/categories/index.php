@@ -1,7 +1,7 @@
 <div class="d-flex h-100 bg-light">
     <?php include_once('app/components/sidebar.php'); ?>
 
-    <div class="container py-5">
+    <div class="container py-5 overflow-y-scroll">
         <div class="d-flex justify-content-between align-items-center mb-4">
             <h2 class="fw-bold mb-0">📂 Dashboard de Categorias</h2>
             <a href="/admin/categories/create" class="btn btn-success shadow-sm">

@@ -18,12 +18,15 @@
                             <?php endforeach; ?>
                         </div>
 
-                        <div class="carousel-inner">
+                        <div class="carousel-inner" style="height: 500px; max-height: 500px;">
                             <?php foreach ($adImg as $key => $img): ?>
-                                <div class="carousel-item <?php echo $key === $index ? 'active' : ''; ?>">
-                                    <img src="<?php echo htmlspecialchars($img->file_path); ?>"
-                                        class="d-block w-100"
-                                        alt="<?php echo htmlspecialchars($ad->title) . ' imagem ' . ($key + 1); ?>">
+                                <div class="carousel-item justify-content-center <?php echo $key === $index ? 'active' : ''; ?>">
+                                    <div style="height:500px;display: flex; align-items:center; justify-content: center">
+                                        <img src="<?php echo htmlspecialchars($img->file_path); ?>"
+                                            class="d-block"
+                                            alt="<?php echo htmlspecialchars($ad->title) . ' imagem ' . ($key + 1); ?>"
+                                            style="object-fit: contain !important;max-width:100%;max-height:100%;">
+                                    </div>
                                 </div>
                             <?php endforeach; ?>
                         </div>
@@ -73,7 +76,7 @@
                             <?php endforeach; ?>
                         </div>
 
-                        <p class="text-muted mt-3"><?php echo nl2br(htmlspecialchars($ad->description)); ?></p>
+                        <div class="text-muted mt-3"><?php echo $ad->description; ?></div>
                     </div>
                 </div>
             </div>

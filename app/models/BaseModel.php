@@ -3,7 +3,7 @@
 class BaseModel
 {
     protected static $table = '';
-    protected static $pdo;
+    protected static $mysqli;
     protected static $queryParts = array();
     protected static $bindings = array();
 
@@ -11,7 +11,7 @@ class BaseModel
 
     public function __construct($dados = array())
     {
-        self::$pdo = Database::getInstance();
+        self::$mysqli = Database::getInstance();
         foreach ($dados as $chave => $valor) {
             $this->$chave = $valor;
         }
@@ -33,66 +33,61 @@ class BaseModel
             }
             $values[] = $this->id;
             $sql = "UPDATE " . static::$table . " SET " . implode(', ', $sets) . " WHERE id = ?";
-            $stmt = self::$pdo->prepare($sql);
-            return $stmt->execute($values);
+            $stmt = self::prepareAndExecute($sql, $values);
+            return $stmt !== false;
         } else {
-            // if (!isset($this->id) || $this->id == NULL) {
-            //     $this->id = $this->gerarUUIDv4();
-            //     $props['id'] = $this->id;
-            // }
             if (!isset($this->id) || $this->id == NULL) {
                 unset($props['id']);
             }
 
             $campos = array_keys($props);
             $values = array_values($props);
-
             $placeholders = array_fill(0, count($values), '?');
-            $sql = "INSERT INTO " . static::$table . " (" . implode(', ', $campos) . ") VALUES (" . implode(', ', $placeholders) . ")";
-            $stmt = self::$pdo->prepare($sql);
-            $success = $stmt->execute($values);
 
-            return $success;
+            $sql = "INSERT INTO " . static::$table . " (" . implode(', ', $campos) . ") VALUES (" . implode(', ', $placeholders) . ")";
+            $stmt = self::prepareAndExecute($sql, $values);
+
+            if ($stmt) {
+                $this->id = self::$mysqli->insert_id;
+                return true;
+            }
+
+            return false;
         }
     }
 
     public function delete()
     {
         if (!$this->id) return false;
-        $stmt = self::$pdo->prepare("DELETE FROM " . static::$table . " WHERE id = ?");
-        return $stmt->execute(array($this->id));
+        $sql = "DELETE FROM " . static::$table . " WHERE id = ?";
+        $stmt = self::prepareAndExecute($sql, [$this->id]);
+        return $stmt !== false;
     }
 
     public static function find($id)
     {
-        self::$pdo = Database::getInstance();
-        $stmt = self::$pdo->prepare("SELECT * FROM " . static::$table . " WHERE id = ?");
-        $stmt->execute(array($id));
-        $dados = $stmt->fetch();
-        if ($dados) {
-            return new static($dados);
-        }
-        return null;
+        self::$mysqli = Database::getInstance();
+        $stmt = self::prepareAndExecute("SELECT * FROM " . static::$table . " WHERE id = ?", [$id]);
+        $res = $stmt->get_result();
+        $dados = $res->fetch_assoc();
+        return $dados ? new static($dados) : null;
     }
 
     public static function findBySlug($slug)
     {
-        self::$pdo = Database::getInstance();
-        $stmt = self::$pdo->prepare("SELECT * FROM " . static::$table . " WHERE slug = ?");
-        $stmt->execute(array($slug));
-        $dados = $stmt->fetch();
-        if ($dados) {
-            return new static($dados);
-        }
-        return null;
+        self::$mysqli = Database::getInstance();
+        $stmt = self::prepareAndExecute("SELECT * FROM " . static::$table . " WHERE slug = ?", [$slug]);
+        $res = $stmt->get_result();
+        $dados = $res->fetch_assoc();
+        return $dados ? new static($dados) : null;
     }
 
     public static function all()
     {
-        self::$pdo = Database::getInstance();
-        $stmt = self::$pdo->query("SELECT * FROM " . static::$table);
-        $resultados = array();
-        while ($row = $stmt->fetch()) {
+        self::$mysqli = Database::getInstance();
+        $result = self::$mysqli->query("SELECT * FROM " . static::$table);
+        $resultados = [];
+        while ($row = $result->fetch_assoc()) {
             $resultados[] = new static($row);
         }
         return $resultados;
@@ -100,16 +95,16 @@ class BaseModel
 
     public static function first($qtd = 1)
     {
-        self::$pdo = Database::getInstance();
-        $stmt = self::$pdo->query("SELECT * FROM " . static::$table . " LIMIT " . $qtd);
-        $resultados = array();
-        while ($row = $stmt->fetch()) {
+        self::$mysqli = Database::getInstance();
+        $result = self::$mysqli->query("SELECT * FROM " . static::$table . " LIMIT " . intval($qtd));
+        $resultados = [];
+        while ($row = $result->fetch_assoc()) {
             $resultados[] = new static($row);
         }
         return $resultados;
     }
 
-    // --- Builder ---
+    // --- Query builder ---
 
     public static function where($campo, $valor)
     {
@@ -187,72 +182,85 @@ class BaseModel
             $sql .= " " . static::$queryParts['offset'];
         }
 
-        $stmt = self::$pdo->prepare($sql);
-        $stmt->execute(static::$bindings);
+        $stmt = self::prepareAndExecute($sql, static::$bindings);
+        $res = $stmt->get_result();
 
-        static::$queryParts = array();
-        static::$bindings = array();
-
-        $resultados = array();
-        while ($row = $stmt->fetch()) {
+        $resultados = [];
+        while ($row = $res->fetch_assoc()) {
             $resultados[] = new static($row);
         }
+
+        static::$queryParts = [];
+        static::$bindings = [];
 
         return $resultados;
     }
 
     public static function count($campo = null, $valor = null)
     {
-        $pdo = Database::getInstance();
+        self::$mysqli = Database::getInstance();
         $tabela = static::$table;
 
         if ($campo && $valor !== null) {
-            $sql = "SELECT COUNT(*) FROM `$tabela` WHERE `$campo` = ?";
-            $stmt = $pdo->prepare($sql);
-            $stmt->execute(array($valor));
+            $stmt = self::prepareAndExecute("SELECT COUNT(*) as total FROM `$tabela` WHERE `$campo` = ?", [$valor]);
+            $res = $stmt->get_result();
+            $row = $res->fetch_assoc();
+            return (int)$row['total'];
         } else {
-            $sql = "SELECT COUNT(*) FROM `$tabela`";
-            $stmt = $pdo->query($sql);
+            $res = self::$mysqli->query("SELECT COUNT(*) as total FROM `$tabela`");
+            $row = $res->fetch_assoc();
+            return (int)$row['total'];
         }
-
-        return (int) $stmt->fetchColumn();
     }
 
-    // --- Relacionamentos básicos ---
     public function hasMany($relatedClass, $foreignKey)
     {
         require_once $relatedClass . '.php';
-        return call_user_func(array($relatedClass, 'where'), $foreignKey, $this->id)->get();
+        return call_user_func([ $relatedClass, 'where' ], $foreignKey, $this->id)->get();
     }
 
     public function belongsTo($relatedClass, $foreignKey)
     {
         require_once $relatedClass . '.php';
-        return call_user_func(array($relatedClass, 'find'), $this->$foreignKey);
+        return call_user_func([ $relatedClass, 'find' ], $this->$foreignKey);
     }
 
+    // Função de suporte para preparar e bindar
+    private static function prepareAndExecute($sql, $params = [])
+    {
+        $stmt = self::$mysqli->prepare($sql);
+        if (!$stmt) return false;
 
+        if (!empty($params)) {
+            $types = str_repeat('s', count($params)); // pode adaptar pra int/float se quiser
+            $stmt->bind_param($types, ...$params);
+        }
 
-    public function gerarUUIDv4() {
+        if (!$stmt->execute()) {
+            return false;
+        }
+
+        return $stmt;
+    }
+
+    public function gerarUUIDv4()
+    {
         $dados = '';
         for ($i = 0; $i < 16; $i++) {
             $dados .= chr(mt_rand(0, 255));
         }
 
-        // Ajusta os bits conforme a versão e variante
-        $dados[6] = chr(ord($dados[6]) & 0x0f | 0x40); // versão 4
-        $dados[8] = chr(ord($dados[8]) & 0x3f | 0x80); // variante RFC 4122
+        $dados[6] = chr(ord($dados[6]) & 0x0f | 0x40);
+        $dados[8] = chr(ord($dados[8]) & 0x3f | 0x80);
 
         $hex = bin2hex($dados);
 
-        $uuid = sprintf('%s-%s-%s-%s-%s',
+        return sprintf('%s-%s-%s-%s-%s',
             substr($hex, 0, 8),
             substr($hex, 8, 4),
             substr($hex, 12, 4),
             substr($hex, 16, 4),
             substr($hex, 20, 12)
         );
-
-        return $uuid;
     }
 }

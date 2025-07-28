@@ -154,6 +154,7 @@ class AdController extends BaseController
 
     private function handleMediaUpload($adId)
     {
+        echo json_encode($_FILES['media_files']['name']);
         if (!empty($_FILES['media_files']['name'])) {
             foreach ($_FILES['media_files']['name'] as $i => $name) {
                 $tmpName = $_FILES['media_files']['tmp_name'][$i];

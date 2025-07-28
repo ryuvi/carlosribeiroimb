@@ -26,7 +26,7 @@
         </div>
 
         <div class="text-end mt-4">
-            <a href="/categories" class="btn ver-mais px-4">Ver Mais <i class="bi bi-arrow-right"></i></a>
+            <a href="/results" class="btn ver-mais px-4">Ver Mais <i class="bi bi-arrow-right"></i></a>
         </div>
     </div>
 </div>
@@ -57,7 +57,7 @@
         </div>
 
         <div class="text-end mt-4">
-            <a href="/anuncios" class="btn ver-mais px-4">Ver Mais <i class="bi bi-arrow-right"></i></a>
+            <a href="/results" class="btn ver-mais px-4">Ver Mais <i class="bi bi-arrow-right"></i></a>
         </div>
     </div>
 </div>

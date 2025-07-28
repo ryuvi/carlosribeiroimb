@@ -17,30 +17,25 @@ class Database
             $password = DB_PASS;
             $charset = DB_CHARSET;
 
-            $dsn = "mysql:host=$host;dbname=$database;charset=$charset";
-            $options = array(
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES => false,
-                PDO::ATTR_AUTOCOMMIT => 1,
-                PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci"
-            );
+            $mysqli = new mysqli($host, $user, $password, $database);
 
-            try {
-                self::$instance = new PDO($dsn, $user, $password, $options);
-                self::criarTabelasSeNaoExistem(self::$instance);
-                self::seedInitialData(self::$instance);
-            } catch (PDOException $e) {
-                die("Erro na conexão: " . $e->getMessage());
+            if ($mysqli->connect_error) {
+                die("Erro na conexão: " . $mysqli->connect_error);
             }
+
+            $mysqli->set_charset($charset);
+
+            self::$instance = $mysqli;
+            self::criarTabelasSeNaoExistem($mysqli);
+            self::seedInitialData($mysqli);
         }
 
         return self::$instance;
     }
 
-    private static function criarTabelasSeNaoExistem($pdo) {
+    private static function criarTabelasSeNaoExistem($mysqli)
+    {
         $queries = array(
-            // Tabela users
             "CREATE TABLE IF NOT EXISTS users (
                 id INT AUTO_INCREMENT PRIMARY KEY,
                 name VARCHAR(150) NOT NULL,
@@ -56,7 +51,6 @@ class Database
                 updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
             ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;",
 
-            // Tabela categories
             "CREATE TABLE IF NOT EXISTS categories (
                 id INT AUTO_INCREMENT PRIMARY KEY,
                 parent_id INT DEFAULT NULL,
@@ -67,7 +61,6 @@ class Database
                     ON DELETE SET NULL ON UPDATE CASCADE
             ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;",
 
-            // Tabela ads
             "CREATE TABLE IF NOT EXISTS ads (
                 id INT AUTO_INCREMENT PRIMARY KEY,
                 user_id INT NOT NULL,
@@ -84,7 +77,6 @@ class Database
                     ON DELETE SET NULL ON UPDATE CASCADE
             ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;",
 
-            // Tabela attributes
             "CREATE TABLE IF NOT EXISTS attributes (
                 id INT AUTO_INCREMENT PRIMARY KEY,
                 name VARCHAR(100) NOT NULL,
@@ -96,7 +88,6 @@ class Database
                     ON DELETE SET NULL ON UPDATE CASCADE
             ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;",
 
-            // Tabela ad_attribute_values
             "CREATE TABLE IF NOT EXISTS ad_attribute_values (
                 id INT AUTO_INCREMENT PRIMARY KEY,
                 ad_id INT NOT NULL,
@@ -108,7 +99,6 @@ class Database
                     ON DELETE CASCADE ON UPDATE CASCADE
             ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;",
 
-            // Tabela ad_media
             "CREATE TABLE IF NOT EXISTS ad_media (
                 id INT AUTO_INCREMENT PRIMARY KEY,
                 ad_id INT NOT NULL,
@@ -119,84 +109,78 @@ class Database
                     ON DELETE CASCADE ON UPDATE CASCADE
             ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;",
 
-            // Índices adicionais para performance
             "CREATE INDEX idx_ads_user ON ads(user_id);",
             "CREATE INDEX idx_ads_category ON ads(category_id);",
             "CREATE INDEX idx_categories_parent ON categories(parent_id);",
             "CREATE INDEX idx_attributes_category ON attributes(category_id);",
             "CREATE INDEX idx_ad_attr_values_ad ON ad_attribute_values(ad_id);",
             "CREATE INDEX idx_ad_attr_values_attr ON ad_attribute_values(attribute_id);"
-
         );
 
         foreach ($queries as $sql) {
-            try {
-                $pdo->exec($sql);
-            } catch (PDOException $e) {
-                // Pode logar ou ignorar, conforme desejar
-                // error_log("Erro ao criar tabela: " . $e->getMessage());
+            if (!$mysqli->query($sql)) {
+                //error_log("Erro ao criar tabela: " . $mysqli->error);
             }
         }
     }
 
-    private static function seedInitialData($pdo)
+    private static function seedInitialData($mysqli)
     {
         try {
-            // Verifica se já tem usuários (para evitar duplicação)
-            $stmt = $pdo->query("SELECT COUNT(*) FROM users");
-            $count = $stmt->fetchColumn();
-            if ($count > 0) {
-                return; // Já existem dados
-            }
+            $result = $mysqli->query("SELECT COUNT(*) as count FROM users");
+            $row = $result->fetch_assoc();
+            if ($row['count'] > 0) return;
 
-            // Hash simples só pra exemplo, use algo mais seguro em produção
             $passwordHash = md5('admin');
 
-            // Inserir usuário admin
-            $stmt = $pdo->prepare("INSERT INTO users (name, email, username, password, profile_picture, telefone, slug, role) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
-            $stmt->execute(array(
-                'Admin',                     // name
-                'admin@example.com',         // email
-                'admin',                     // username
-                $passwordHash,               // password
-                null,                        // profile_picture
-                null,                        // telefone
-                'admin',                     // slug
-                'admin'                      // role
-            ));
+            $name = 'Admin';
+            $email = 'admin@example.com';
+            $username = 'admin';
+            $password = $passwordHash;
+            $profile_picture = null;
+            $telefone = null;
+            $slug = 'admin';
+            $role = 'admin';
 
+            $stmt = $mysqli->prepare("INSERT INTO users (name, email, username, password, profile_picture, telefone, slug, role) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+            $stmt->bind_param("ssssssss", $name, $email, $username, $password, $profile_picture, $telefone, $slug, $role);
 
-            // Inserir categorias básicas
-            $categories = array(
-                array('name' => 'Veículos', 'slug' => 'veiculos', 'parent_id' => null, 'cover' => null),
-                array('name' => 'Imóveis', 'slug' => 'imoveis', 'parent_id' => null, 'cover' => null),
-                array('name' => 'Eletrônicos', 'slug' => 'eletronicos', 'parent_id' => null, 'cover' => null),
-            );
+            $stmt->execute();
 
-            $stmt = $pdo->prepare("INSERT INTO categories (name, slug, parent_id, cover) VALUES (?, ?, ?, ?)");
+            $categories = [
+                ['Veículos', 'veiculos', null, null],
+                ['Imóveis', 'imoveis', null, null],
+                ['Eletrônicos', 'eletronicos', null, null],
+            ];
+
+            $stmt = $mysqli->prepare("INSERT INTO categories (name, slug, parent_id, cover) VALUES (?, ?, ?, ?)");
             foreach ($categories as $cat) {
-                $stmt->execute(array($cat['name'], $cat['slug'], $cat['parent_id'], $cat['cover']));
+                $stmt->bind_param("ssis", $cat[0], $cat[1], $cat[2], $cat[3]);
+                $stmt->execute();
             }
 
-            // Pega id da categoria 'Veículos'
-            $stmt = $pdo->prepare("SELECT id FROM categories WHERE slug = ?");
-            $stmt->execute(array('veiculos'));
-            $veiculosId = $stmt->fetchColumn();
+            $stmt = $mysqli->prepare("SELECT id FROM categories WHERE slug = ?");
+            $slugVeiculos = 'veiculos';
+            $stmt->bind_param("s", $slugVeiculos);
+            $stmt->execute();
+            $res = $stmt->get_result();
+            $row = $res->fetch_assoc();
+            $veiculosId = $row ? $row['id'] : null;
 
             if ($veiculosId) {
-                $attributes = array(
-                    array('name' => 'Marca', 'input_type' => 'text', 'category_id' => $veiculosId),
-                    array('name' => 'Ano', 'input_type' => 'number', 'category_id' => $veiculosId),
-                    array('name' => 'Cor', 'input_type' => 'text', 'category_id' => $veiculosId),
-                );
+                $attributes = [
+                    ['Marca', 'text', $veiculosId],
+                    ['Ano', 'number', $veiculosId],
+                    ['Cor', 'text', $veiculosId],
+                ];
 
-                $stmt = $pdo->prepare("INSERT INTO attributes (name, input_type, category_id) VALUES (?, ?, ?)");
+                $stmt = $mysqli->prepare("INSERT INTO attributes (name, input_type, category_id) VALUES (?, ?, ?)");
                 foreach ($attributes as $attr) {
-                    $stmt->execute(array($attr['name'], $attr['input_type'], $attr['category_id']));
+                    $stmt->bind_param("ssi", $attr[0], $attr[1], $attr[2]);
+                    $stmt->execute();
                 }
             }
-
-        } catch (PDOException $e) {
+        } catch (Exception $e) {
             error_log("Erro ao inserir seed inicial: " . $e->getMessage());
         }
     }
