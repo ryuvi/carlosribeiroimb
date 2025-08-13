@@ -92,11 +92,23 @@ class AdController extends BaseController
                 $value = $value === 'on' ? 1 : 0;
             }
 
-            $adAttribute = new AdAttributeValue();
-            $adAttribute->ad_id = $adId;
-            $adAttribute->attribute_id = $attribute->id;
-            $adAttribute->value = $value;
-            $adAttribute->save();
+            $attr = AdAttributeValue::where('ad_id', $adId)->get();
+            if (empty($attr)) {
+                $adAttribute = new AdAttributeValue();
+                $adAttribute->ad_id = $adId;
+                $adAttribute->attribute_id = $attribute->id;
+                $adAttribute->value = $value;
+                $adAttribute->save();
+            }
+            else {
+                foreach ($attr as $attrValue) {
+                    if ($attrValue->attribute_id === $attribute->id) {
+                        $attrValue->value = $value;
+                        $attrValue->save();
+                    }
+                }
+            }
+
         }
     }
 

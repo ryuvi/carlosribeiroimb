@@ -17,7 +17,7 @@
 
         <!-- Carrossel de anúncios -->
         <div id="featured-scroll" class="scroll-container">
-            <?php foreach (Ad::first(10) as $index => $ad): ?>
+            <?php foreach (Ad::where('status', 1)->limit(10)->get() as $index => $ad): ?>
                 <?php if(!$ad->getAdDestaque()): continue; endif; ?>
                 <div class="me-3 flex-shrink-0" >
                     <?php include('app/views/ads/card.php'); ?>
@@ -48,7 +48,7 @@
 
         <!-- Carrossel horizontal -->
         <div id="ads-scroll" class="scroll-container">
-            <?php foreach (Ad::first(10) as $index => $ad): ?>
+            <?php foreach (Ad::where('status', 1)->limit(10)->get() as $index => $ad): ?>
                 <?php if ($ad->getAdDestaque()): continue; endif; ?>
                 <div class="me-3 flex-shrink-0">
                     <?php include('app/views/ads/card.php'); ?>
